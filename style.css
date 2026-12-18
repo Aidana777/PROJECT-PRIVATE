@@ -52,8 +52,10 @@
   }
   
   .movie__cover {
-    max-width: 100%;
+    width: 100%;
     height: 100%;
+    object-fit: cover;
+    display: block;
   }
   
   .movie__cover--darkened {
@@ -101,6 +103,7 @@
     background-color: #1a191f;
     color: #ffffff;
     font-size: 14px;
+    z-index: 2;
   }
   
   .movie__average--green {
@@ -113,4 +116,11 @@
   
   .movie__average--red {
     border: 1px solid red;
+  }
+
+  .movies__message {
+    color: #ffffff;
+    font-size: 18px;
+    padding: 40px 16px;
+    text-align: center;
   }

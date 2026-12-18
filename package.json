@@ -1,0 +1,15 @@
+{
+  "name": "movie-app",
+  "version": "1.0.0",
+  "description": "Movie search and popular films browser",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"console.log('Static build complete')\"",
+    "lint": "node --check server.js && node --check index.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

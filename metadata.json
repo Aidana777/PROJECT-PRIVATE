@@ -1,0 +1,5 @@
+{
+  "name": "Movie App",
+  "description": "Browse popular movies and search films by keyword",
+  "requestFramePermissions": []
+}

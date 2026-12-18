@@ -7,20 +7,43 @@ const API_URL_SEARCH =
 getMovies(API_URL_POPULAR);
 
 async function getMovies(url) {
-  const resp = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      "X-API-KEY": API_KEY,
-    },
-  });
-  const respData = await resp.json();
-  showMovies(respData);
+  const moviesEl = document.querySelector(".movies");
+  try {
+    const resp = await fetch(url, {
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      },
+    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    const respData = await resp.json();
+    showMovies(respData);
+  } catch (err) {
+    console.error("Failed to fetch movies:", err);
+    if (moviesEl) {
+      moviesEl.innerHTML = "";
+      const msgEl = document.createElement("div");
+      msgEl.className = "movies__message";
+      msgEl.textContent = "Не удалось загрузить фильмы. Попробуйте позже.";
+      moviesEl.appendChild(msgEl);
+    }
+  }
 }
 
 function getClassByRate(vote) {
-  if (vote >= 7) {
+  const raw = String(vote).trim();
+  const numericVote = raw.endsWith("%")
+    ? parseFloat(raw) / 10
+    : parseFloat(raw);
+
+  if (Number.isNaN(numericVote)) {
+    return "orange";
+  }
+  if (numericVote >= 7) {
     return "green";
-  } else if (vote > 5) {
+  } else if (numericVote > 5) {
     return "orange";
   } else {
     return "red";
@@ -29,57 +52,89 @@ function getClassByRate(vote) {
 
 function showMovies(data) {
   const moviesEl = document.querySelector(".movies");
+  if (!moviesEl) return;
 
-  document.querySelector(".movies").innerHTML = "";
+  moviesEl.innerHTML = "";
 
-  data.films.forEach((movie) => {
-    if (moviesEl === undefined) {
-      delete movieEl;
-    } if (movie.nameRu === undefined) {
-      delete moviEl
+  const films = Array.isArray(data?.films) ? data.films : [];
+  let renderedCount = 0;
+
+  films.forEach((movie) => {
+    const title = movie.nameRu || movie.nameEn || movie.nameOriginal || "";
+    if (!title) {
+      return;
     }
+    renderedCount += 1;
+
     const movieEl = document.createElement("div");
     movieEl.classList.add("movie");
-    movieEl.innerHTML = `
-        <div class="movie__cover-inner">
-        <img
-          src="${movie.posterUrlPreview}!=='' "
-          class="movie__cover"
-          alt="${movie.nameRu}"
-        />
-        <div class="movie__cover--darkened"></div>
-      </div>
-      <div class="movie__info">
-        <div class="movie__title">${movie.nameRu}</div>
-        <div class="movie__category">${movie.genres.map(
-      (genre) => ` ${genre.genre}`
-    )}</div>
-        ${movie.rating &&
-      `
-          
-        <div class="movie__average movie__average--${getClassByRate(
+
+    const coverInner = document.createElement("div");
+    coverInner.className = "movie__cover-inner";
+
+    const img = document.createElement("img");
+    img.src = movie.posterUrlPreview || movie.posterUrl || "";
+    img.className = "movie__cover";
+    img.alt = title;
+
+    const darkened = document.createElement("div");
+    darkened.className = "movie__cover--darkened";
+
+    coverInner.appendChild(img);
+    coverInner.appendChild(darkened);
+
+    const info = document.createElement("div");
+    info.className = "movie__info";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "movie__title";
+    titleEl.textContent = title;
+
+    const categoryEl = document.createElement("div");
+    categoryEl.className = "movie__category";
+    categoryEl.textContent = (movie.genres || [])
+      .map((genre) => genre.genre)
+      .filter(Boolean)
+      .join(", ");
+
+    info.appendChild(titleEl);
+    info.appendChild(categoryEl);
+
+    if (movie.rating && movie.rating !== "null") {
+      const ratingEl = document.createElement("div");
+      ratingEl.className = `movie__average movie__average--${getClassByRate(
         movie.rating
-      )}">${movie.rating}</div>
-        `
-      }
-      </div>
-        `;
+      )}`;
+      ratingEl.textContent = movie.rating;
+      info.appendChild(ratingEl);
+    }
+
+    movieEl.appendChild(coverInner);
+    movieEl.appendChild(info);
     moviesEl.appendChild(movieEl);
   });
+
+  if (renderedCount === 0) {
+    const msgEl = document.createElement("div");
+    msgEl.className = "movies__message";
+    msgEl.textContent = "Фильмы не найдены.";
+    moviesEl.appendChild(msgEl);
+  }
 }
 
 const form = document.querySelector("form");
 const search = document.querySelector(".header__search");
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
+if (form && search) {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
 
-  const apiSearchUrl = `${API_URL_SEARCH}${search.value}`;
-  if (search.value) {
-    getMovies(apiSearchUrl);
-
-    search.value = "";
-  }
-
-});
+    const query = search.value.trim();
+    if (query) {
+      const apiSearchUrl = `${API_URL_SEARCH}${encodeURIComponent(query)}`;
+      getMovies(apiSearchUrl);
+      search.value = "";
+    }
+  });
+}
 
